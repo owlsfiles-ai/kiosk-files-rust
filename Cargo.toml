@@ -1,0 +1,9 @@
+[package]
+name = "kiosk-files-rust"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "SHA-256 manifest builder/verifier for kiosk file sets. Upstream ventoy/KioskFiles is empty (LICENSE only); this is a new tool, not a port."
+
+[profile.release]
+opt-level = 3
