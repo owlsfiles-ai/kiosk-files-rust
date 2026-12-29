@@ -135,12 +135,23 @@ fn usage() -> &'static str {
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let result: Result<String, String> = match args.first().map(|s| s.as_str()) {
-        Some("manifest") if args.len() >= 2 => manifest(Path::new(&args[1])).and_then(|m| {
+        Some("manifest") if args.len() >= 2 => {
+            if let Some(out) = args.get(2) {
+                let root_canon = std::fs::canonicalize(&args[1]).unwrap_or_default();
+                let out_abs = if Path::new(out).is_absolute() { PathBuf::from(out) }
+                    else { std::env::current_dir().unwrap_or_default().join(out) };
+                if out_abs.starts_with(&root_canon) {
+                    eprintln!("error: manifest output must not be inside the kiosk directory");
+                    return ExitCode::from(1);
+                }
+            }
+            manifest(Path::new(&args[1])).and_then(|m| {
             if let Some(out) = args.get(2) {
                 std::fs::write(out, &m).map_err(|e| e.to_string())?;
                 Ok(format!("wrote manifest for {} files to {out}\n", m.lines().count()))
             } else { Ok(m) }
-        }),
+            })
+        }
         Some("verify") if args.len() >= 3 =>
             std::fs::read_to_string(&args[2]).map_err(|e| format!("cannot read {}: {e}", args[2]))
                 .and_then(|text| verify(Path::new(&args[1]), &text)),
